@@ -1,4 +1,4 @@
-# PasAPas 1.0.0 — Le chemin guidé vers votre retour au sport
+# PasAPas 1.0.1 — Le chemin guidé vers votre retour au sport
 
 App mobile (PWA) en HTML, CSS et JavaScript vanilla, sur le socle PWA de l'Atelier de Blocs (kit 2.0).
 Une personne blessée déclare **une ou plusieurs blessures** ; l'app propose **une seule séance du jour qui les combine**, puis fait progresser
@@ -39,7 +39,7 @@ Base kiné modifiée (`kine-recherche/data/*.json`) : `node outils-dev/generer-b
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
-| `VERSION` | `1.0.0` | Version affichée (À propos). Changer aussi `sw.js`. |
+| `VERSION` | `1.0.1` | Version affichée (À propos). Changer aussi `sw.js`. |
 | `DUREES_SEANCE` | `[15, 25, 40]` | Durées proposées (minutes) |
 | `DUREE_DEFAUT` | `25` | Durée au premier lancement |
 | `SEUILS_DOULEUR` | `[2, 5]` | Feu tricolore : vert ≤ 2, orange ≤ 5, rouge au-delà |
@@ -63,3 +63,13 @@ Base kiné modifiée (`kine-recherche/data/*.json`) : `node outils-dev/generer-b
 | `univers.css` (identité PasAPas, ambiance Sport, mode sombre auto), `charte.css` (commune, non modifiée), `style.css` | Styles, sans couleur en dur |
 
 Sauvegarde : Réglages › Exporter (`pasapas-sauvegarde-AAAA-MM-JJ.json`, contient des données de santé), Importer, Tout effacer (double confirmation).
+
+## Historique
+
+- **1.4.0** (11/12/2026) : matériel disponible. Dans Mon profil, cochez tout ce que vous avez (élastique, haltères, vélo d’appartement, rouleau, appareil de salle). La séance du jour remplace les exercices qui demandent un autre matériel (ex. vélo → marche, élastique → montées sur pointes) et l’explique. Un article « A ou B » ou « (option) » ne bloque pas ; bouteille, sac à dos et haltère léger se remplacent à la maison. La bibliothèque filtre sur plusieurs matériels à la fois, préremplie avec le profil. Rappel du matériel sur l’écran Aujourd’hui.
+- **1.3.0** (11/12/2026) : questionnaire de sécurité réécrit blessure par blessure. Les questions sont formulées simplement pour la zone (« dans l’avant-bras », « au mollet ») et ne sont posées que si elles concernent le type de blessure : pas de fracture ni de syndrome des loges sans chute ou choc, pas de cicatrice sans opération. Les signes généraux (fièvre, perte de poids, douleur nocturne) sont regroupés en une seule question. Au plus 4 questions (2,7 en moyenne). Liste complète : QUESTIONS-SECURITE.md.
+- **1.2.0** (11/12/2026) : cumul des blessures. Un même muscle n’est travaillé qu’une fois quand deux blessures le sollicitent, avec les exercices de la blessure la plus fragile, et compte pour les deux (des deux côtés si besoin). Un seul cardio par séance. Quand une blessure fragile interdit la course ou les sauts, ceux de l’autre blessure sont remplacés par du repos actif (vélo ou marche). Ce qui a été fusionné est expliqué dans « Ce qui a été adapté pour vous ». Une blessure « corps entier » est nommée (ex. « votre commotion cérébrale »). 4 tests ajoutés, dont toutes les paires de blessures.
+- **1.1.0** (11/12/2026) : 35 blessures ajoutées (76 au total) : élongations du triceps, du biceps, du quadriceps et des adducteurs, contusion de cuisse, entorses (genou LLI, poignet, doigt, pouce, acromio-claviculaire, cervicale, haute de cheville), suites de fractures (poignet, cheville, clavicule, fatigue), luxation de rotule, rupture d’Achille, tendinopathies (long biceps, ischio-jambiers, quadricipitale, tibial postérieur, fibulaires, Achille d’insertion), patte d’oie, ménisque opéré, torticolis, spondylolyse, piriforme, loges d’effort, Sever, Morton, hallux rigidus, métatarsalgie, commotion. 17 exercices, 5 signes d’alerte et 21 sources en plus. Nouvelles zones « bras » et « avant de cuisse » ; recherche d’une blessure par son nom à l’ajout.
+- **1.0.2** (11/12/2026) : police chargée correctement sous le sous-chemin /perso/ de GitHub Pages ; nouvelle version du cache pour forcer la mise à jour.
+- **1.0.1** (11/12/2026) : le questionnaire de sécurité ne pose plus que les signes d'alerte de la région de la blessure (plus de « mollet gonflé » pour un coude) et les signes généraux ; test `tests/drapeaux.test.js`.
+- **1.0.0** (11/12/2026) : première version.

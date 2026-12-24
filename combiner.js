@@ -8,19 +8,20 @@
      duree       : 15, 25 ou 40 (minutes)
      date        : 'AAAA-MM-JJ' (le jour de la semaine décide des blocs à faire selon leur fréquence)
      adaptations : consignes du kiné { masques: [id], dosages: { id: { series, repetitions, duree_s } }, consignes: { id: texte } } (priment sur l'app)
-   Étapes : 1 réunir, 2 dédoublonner, 3 filtrer (restrictions des autres blessures et du profil → régression, sinon équivalent, sinon retrait),
+   Étapes : 1 réunir, 2 dédoublonner, 3 filtrer (restrictions des autres blessures et du profil → régression, sinon équivalent, sinon repos actif pour course et sauts, sinon retrait),
+            3 bis cumuler (même muscle ou cardio : une seule fois, avec les exercices de la blessure la plus fragile),
             4 côté, 5 durée et fréquence (au moins un bloc par blessure), 6 ordre (échauffement → principal → retour au calme). */
 (function (racine) {
   'use strict';
 
   const ZONES = {
-    'rachis-lombaire': 'bas du dos', 'rachis-thoracique': 'haut du dos', 'rachis-cervical': 'cou', epaule: 'épaule', coude: 'coude', poignet: 'poignet',
+    'rachis-lombaire': 'bas du dos', 'rachis-thoracique': 'haut du dos', 'rachis-cervical': 'cou', epaule: 'épaule', bras: 'bras', coude: 'coude', poignet: 'poignet',
     main: 'main', hanche: 'hanche', aine: 'aine', genou: 'genou', jambe: 'tibia', mollet: 'mollet', cheville: 'cheville', pied: 'pied',
-    'ischio-jambiers': 'arrière de cuisse', general: 'corps entier'
+    cuisse: 'avant de cuisse', 'ischio-jambiers': 'arrière de cuisse', general: 'corps entier'
   };
-  const ZONES_ORDRE = ['rachis-cervical', 'epaule', 'coude', 'poignet', 'main', 'rachis-thoracique', 'rachis-lombaire', 'hanche', 'aine', 'ischio-jambiers', 'genou', 'jambe', 'mollet', 'cheville', 'pied', 'general'];
-  const HAUT = new Set(['epaule', 'coude', 'poignet', 'main', 'rachis-cervical']);
-  const LATERALES = new Set(['epaule', 'coude', 'poignet', 'main', 'hanche', 'aine', 'genou', 'jambe', 'mollet', 'cheville', 'pied', 'ischio-jambiers']);
+  const ZONES_ORDRE = ['rachis-cervical', 'epaule', 'bras', 'coude', 'poignet', 'main', 'rachis-thoracique', 'rachis-lombaire', 'hanche', 'aine', 'cuisse', 'ischio-jambiers', 'genou', 'jambe', 'mollet', 'cheville', 'pied', 'general'];
+  const HAUT = new Set(['epaule', 'bras', 'coude', 'poignet', 'main', 'rachis-cervical']);
+  const LATERALES = new Set(['epaule', 'bras', 'coude', 'poignet', 'main', 'hanche', 'aine', 'cuisse', 'genou', 'jambe', 'mollet', 'cheville', 'pied', 'ischio-jambiers']);
   const FEMININ = new Set(['epaule', 'main', 'hanche', 'aine', 'cheville']);
   const CATEGORIES = {
     renforcement: 'Renforcement', mobilite: 'Mobilité', etirement: 'Étirement', 'auto-massage': 'Auto-massage', proprioception: 'Équilibre',
@@ -45,6 +46,34 @@
     'troubles-equilibre': { nom: 'vos troubles de l’équilibre', jetons: [] },
     'diabete-pied': { nom: 'votre diabète (sensibilité des pieds)', jetons: [] }
   };
+  /* Matériel : familles que l'on peut avoir ou non. Tout le reste (tapis, chaise, mur, serviette, bouteille, balle…) se trouve à la maison.
+     Un article « A ou B » est disponible si l'une des deux l'est ; un article « (option) » n'est jamais exigé. */
+  const MATERIEL = {
+    elastique: { nom: 'élastique', re: /lastique|bracelet/i },
+    halteres: { nom: 'haltères ou kettlebell', re: /halt[eè]re|kettlebell|\blest|charge/i },
+    velo: { nom: 'vélo d’appartement', re: /vélo/i },
+    rouleau: { nom: 'rouleau de massage', re: /rouleau/i },
+    salle: { nom: 'appareil de salle (presse, machine, barre flexible, planche inclinée)', re: /presse|machine|flexbar|barre flexible|planche inclin/i }
+  };
+  // Haltère léger (une bouteille d'eau suffit), sac à dos lesté, lest : se remplacent à la maison
+  const famille = art => (/léger|sac à dos|^lest$/i.test(art) ? null : Object.keys(MATERIEL).find(k => MATERIEL[k].re.test(art)) || null);
+  /** Besoins en matériel d'un exercice : liste d'alternatives, ex. [['salle', 'elastique']] ; vide = faisable à la maison. */
+  function besoinsMateriel(e) {
+    const b = [];
+    (e.materiel || []).forEach(art => {
+      if (/\(option\)/i.test(art)) return;
+      const alts = art.split(/\s+ou\s+/i).map(famille);
+      if (alts.some(x => x === null)) return;
+      b.push([...new Set(alts)]);
+    });
+    return b;
+  }
+  /** Matériel qui manque (noms), ou [] ; dispo non défini = tout le matériel. */
+  function manqueMateriel(e, dispo) {
+    if (!Array.isArray(dispo)) return [];
+    const m = besoinsMateriel(e).find(alts => !alts.some(k => dispo.includes(k)));
+    return m ? m.map(k => MATERIEL[k].nom) : [];
+  }
   // Priorité pour remplir la durée : renforcement de la phase, puis mobilité, puis étirements
   const PRIORITE = { renforcement: 1, 'controle-moteur': 1, proprioception: 1, pliometrie: 1, reathletisation: 1, mobilite: 2, neurodynamique: 2, respiration: 2.5, cardio: 2.5, etirement: 3, 'auto-massage': 3 };
   // Ordre dans la partie principale
@@ -53,15 +82,21 @@
   const JOURS = { 7: [0, 1, 2, 3, 4, 5, 6], 6: [0, 1, 2, 3, 4, 5], 5: [0, 1, 2, 3, 4], 4: [0, 2, 4, 6], 3: [0, 2, 4], 2: [1, 4], 1: [2] };
   const ECHAUFFEMENT = ['marche-progressive', 'velo-leger', 'roulement-epaules', 'bascule-bassin', 'respiration-diaphragmatique'];
   const CALME = ['respiration-diaphragmatique', 'marche-progressive'];
+  const REPOS_ACTIF = ['velo-leger', 'marche-progressive'];
+  const MUSCLES_NOMS = { 'avant-cuisse': 'avant de la cuisse', 'arriere-cuisse': 'arrière de la cuisse', fessiers: 'fessiers', adducteurs: 'adducteurs', mollet: 'mollet',
+    'cheville-laterale': 'côtés de la cheville', pied: 'voûte du pied', tronc: 'gainage du tronc', coiffe: 'coiffe de l’épaule', omoplate: 'muscles de l’omoplate', cou: 'cou',
+    'avant-bras-extenseurs': 'extenseurs de l’avant-bras', 'avant-bras-flechisseurs': 'fléchisseurs de l’avant-bras', main: 'main', triceps: 'triceps', biceps: 'biceps' };
 
   /** Nom court d'une blessure pour les messages : « coude droit », « tibia », « bas du dos ». */
   function zoneBlessure(b, patho) {
     const z = (patho && patho.zone) || b.zone || 'general';
+    // Blessure « corps entier » (commotion, courbatures…) : son nom court plutôt que « corps entier »
+    if (z === 'general' && patho && patho.nom) return patho.nom.split(' (')[0].replace(/^./, c => c.toLowerCase());
     let n = ZONES[z] || z;
     if (b.cote && LATERALES.has(z)) n += b.cote === 'deux' ? ' (des deux côtés)' : ' ' + (b.cote === 'droit' ? (FEMININ.has(z) ? 'droite' : 'droit') : (FEMININ.has(z) ? 'gauche' : 'gauche'));
     return n;
   }
-  const possessif = z => 'votre ' + z;
+  const possessif = z => (/^\S+s\b/.test(z) && !/^(dos|bas|bras|cou|pied|pieds)\b/.test(z) ? 'vos ' : 'votre ') + z;
 
   function jourSemaine(date) {
     const [a, m, j] = String(date).split('-').map(Number);
@@ -101,6 +136,7 @@
     const adapt = Object.assign({ masques: [], dosages: {}, consignes: {} }, entree.adaptations || {});
     const masques = new Set(adapt.masques || []);
     const conditions = ((entree.profil && entree.profil.conditions) || []).filter(k => PROFIL[k]);
+    const materiel = entree.profil && Array.isArray(entree.profil.materiel) ? entree.profil.materiel : null; // null = tout le matériel
     const actives = (entree.blessures || []).filter(b => (b.statut || 'active') === 'active' && PA[b.pathologie] && PA[b.pathologie].phases[b.phase || 0]);
     const nomB = {}, phaseB = {}, combB = {};
     actives.forEach(b => {
@@ -130,6 +166,8 @@
         combB[b.id].restrictions.forEach(t => { if (M.viole(id, t)) v.push({ jeton: t, blessure: b.id }); });
       });
       const x = M.c(id) || { ci_profil: [] };
+      const manque = manqueMateriel(EX[id], materiel);
+      if (manque.length) v.push({ jeton: 'materiel', manque });
       conditions.forEach(k => {
         if (x.ci_profil.includes(k)) v.push({ jeton: 'ci', profil: k });
         PROFIL[k].jetons.forEach(t => { if (M.viole(id, t)) v.push({ jeton: t, profil: k }); });
@@ -138,6 +176,7 @@
     }
     function raison(v) {
       const t = v.jeton.split(':')[0];
+      if (v.jeton === 'materiel') return `pas ${v.manque.map(n => (/^[aeéèiouyh]/i.test(n) ? 'd’' : 'de ') + n).join(' ni ')} chez vous`;
       if (v.profil) return v.jeton === 'ci' ? `déconseillé avec ${PROFIL[v.profil].nom}` : `${RESTRICTIONS[t]} avec ${PROFIL[v.profil].nom}`;
       return `${RESTRICTIONS[t] || 'déconseillé'} pour ${possessif(nomB[v.blessure])}`;
     }
@@ -155,7 +194,14 @@
       const cands = base.exercices.filter(x => x.id !== id && x.categorie === e.categorie && x.niveau <= e.niveau && x.zones.some(z => zones.includes(z)) && compatible(x.id, exclus))
         .map(x => ({ x, score: x.zones.filter(z => zones.includes(z)).length * 10 + x.niveau - (items.has(x.id) ? 5 : 0) }))
         .sort((a, b) => b.score - a.score);
-      return cands.length ? { id: cands[0].x.id, comment: 'équivalent' } : null;
+      if (cands.length) return { id: cands[0].x.id, comment: 'équivalent' };
+      // c) course, sauts, réathlétisation interdits par une blessure plus fragile : repos actif (cardio doux sans impact)
+      if (['reathletisation', 'pliometrie', 'cardio'].includes(e.categorie)) {
+        // de préférence le cardio déjà prévu (il servira pour les deux blessures)
+        const doux = REPOS_ACTIF.filter(x => items.has(x)).concat(REPOS_ACTIF).find(x => compatible(x, exclus));
+        if (doux && doux !== id) return { id: doux, comment: e.categorie === 'cardio' ? 'équivalent' : 'repos actif' };
+      }
+      return null;
     }
     const retires = [], remplaces = [];
     for (const id of [...ordreAjout]) {
@@ -167,7 +213,7 @@
       const r = remplacant(id, it.pour), pourquoi = raison(v[0]);
       items.delete(id);
       if (r) {
-        const texte = `${EX[id].nom} remplacé par ${EX[r.id].nom} : ${pourquoi}`;
+        const texte = `${EX[id].nom} remplacé par ${EX[r.id].nom}${r.comment === 'repos actif' ? ' (repos actif)' : ''} : ${pourquoi}`;
         remplaces.push({ de: id, par: r.id, raison: pourquoi, texte, pour: it.pour });
         const dejà = items.get(r.id);
         if (dejà) { it.pour.forEach(p => { if (!dejà.pour.includes(p)) dejà.pour.push(p); }); it.routines.forEach(p => { if (!dejà.routines.includes(p)) dejà.routines.push(p); }); }
@@ -176,6 +222,38 @@
         retires.push({ id, nom: EX[id].nom, raison: pourquoi, pour: it.pour, texte: `${EX[id].nom} retiré : ${pourquoi}` });
       }
     }
+
+    /* ---------- 3 bis : cumuler — un muscle et le cardio ne sont travaillés qu'une fois, en suivant la blessure la plus fragile ---------- */
+    const fusions = [];
+    const gravite = b => (combB[b].gravite || 0);
+    const plusFragile = pour => pour.reduce((m, p) => (m === null || gravite(p) > gravite(m) ? p : m), null);
+    function fusionner(groupe, libelle) {
+      // groupe : items d'un même muscle (ou tous les cardios) ; s'ils viennent de blessures différentes, on garde ceux de la plus fragile
+      const bless = [...new Set(groupe.flatMap(it => it.pour))];
+      if (libelle === 'cardio' ? groupe.length < 2 : bless.length < 2) return;
+      const ref = bless.reduce((m, p) => (gravite(p) > gravite(m) ? p : m));
+      let garde = groupe.filter(it => it.pour.includes(ref));
+      // un seul cardio : celui qui sert déjà le plus de blessures (ex. le vélo choisi en repos actif)
+      if (libelle === 'cardio') garde = garde.sort((x, y) => y.pour.length - x.pour.length).slice(0, 1);
+      groupe.forEach(it => {
+        if (garde.includes(it)) return;
+        items.delete(it.id);
+        const par = garde[0];
+        it.pour.forEach(p => { if (!par.pour.includes(p)) par.pour.push(p); });
+        it.routines.forEach(p => { if (!par.routines.includes(p)) par.routines.push(p); });
+        const pourquoi = libelle === 'cardio' ? 'un seul cardio par séance' : `même muscle (${libelle}), on suit ${possessif(nomB[ref])}, la blessure la plus fragile`;
+        fusions.push({ de: it.id, par: par.id, raison: pourquoi, pour: it.pour.slice(), texte: `${EX[it.id].nom} : déjà travaillé avec ${EX[par.id].nom} (${pourquoi})` });
+      });
+      // les exercices gardés comptent pour toutes les blessures du groupe (au moins un bloc pour chacune)
+      bless.forEach(p => garde.forEach(it => { if (!it.pour.includes(p)) it.pour.push(p); }));
+    }
+    const parMuscle = new Map();
+    [...items.values()].forEach(it => {
+      const m = (M.c(it.id) || {}).muscle;
+      if (m && it.pour.length && EX[it.id].categorie === 'renforcement') { if (!parMuscle.has(m)) parMuscle.set(m, []); parMuscle.get(m).push(it); }
+    });
+    parMuscle.forEach((g, m) => fusionner(g, MUSCLES_NOMS[m] || m));
+    fusionner([...items.values()].filter(it => EX[it.id].categorie === 'cardio' && it.pour.length), 'cardio');
 
     /* ---------- 4 : côté, dosage et durée de chaque bloc ---------- */
     function bloc(it) {
@@ -229,12 +307,12 @@
     let total = 0;
     const prendre = b => { choisis.push(b); total += b.duree_min; };
     // Le cardio doux prescrit pour une blessure (vélo, marche) sert d'échauffement, raccourci si la séance est courte
+    // (un 2e cardio prescrit, ex. marche pour une autre blessure, est raccourci de la même façon pour tenir dans la séance)
+    const maxCardio = Math.max(5, Math.round(duree * 0.35));
+    const raccourcir = b => { if (b.categorie === 'cardio' && b.duree_min > maxCardio) { b.dosage = Object.assign({}, b.dosage, { duree_s: maxCardio * 60 }); b.raccourci = `${maxCardio} min au lieu de ${b.duree_min} : séance de ${duree} min`; b.duree_min = maxCardio; } };
+    duJour.forEach(raccourcir);
     const cardio = duJour.find(b => b.categorie === 'cardio' && b.pour.length);
-    if (cardio) {
-      const max = Math.max(5, Math.round(duree * 0.35));
-      if (cardio.duree_min > max) { cardio.dosage = Object.assign({}, cardio.dosage, { duree_s: max * 60 }); cardio.raccourci = `${max} min au lieu de ${cardio.duree_min} : séance de ${duree} min`; cardio.duree_min = max; }
-      prendre(cardio);
-    }
+    if (cardio) prendre(cardio);
     const budget = duree - calmeMin - (cardio ? 0 : echauffementMin);
     // Au moins un bloc par blessure (le plus prioritaire du jour, sinon un bloc quotidien léger)
     const repos = [];
@@ -261,12 +339,12 @@
     if (ech) blocs.push(Object.assign(bloc({ id: ech, pour: [], routines: [] }), { section: 'echauffement', duree_min: echauffementMin, dosage: { series: 1, repetitions: null, duree_s: echauffementMin * 60, repos_s: null, frequence: '' }, consigneCote: '', entretien: '' }));
     principal.forEach(b => blocs.push(Object.assign(b, { section: 'principal' })));
     calmeBlocs.forEach(b => blocs.push(Object.assign(b, { section: 'calme' })));
-    const cal = choisis.length ? CALME.find(id => libre(id) && id !== ech && (!cardio || id !== cardio.id)) : null;
+    const cal = choisis.length ? CALME.find(id => libre(id) && id !== ech && !(cardio && EX[id].categorie === 'cardio')) : null; // jamais un 2e cardio
     if (cal) blocs.push(Object.assign(bloc({ id: cal, pour: [], routines: [] }), { section: 'calme', duree_min: calmeMin, dosage: { series: 1, repetitions: null, duree_s: calmeMin * 60, repos_s: null, frequence: '' }, consigneCote: '', entretien: '' }));
 
     return {
       date, jour, duree, duree_estimee: blocs.reduce((s, b) => s + b.duree_min, 0),
-      blocs, retires, remplaces, reportes, repos,
+      blocs, retires, remplaces, fusions, reportes, repos,
       pasAujourdhui: pasAujourdhui.map(b => ({ id: b.id, nom: b.nom, frequence: b.frequence })),
       blessures: actives.map(b => ({ id: b.id, nom: nomB[b.id], phase: phaseB[b.id].nom, blocs: blocs.filter(x => x.pour.includes(b.id)).map(x => x.id) }))
     };
@@ -286,7 +364,7 @@
     });
   }
 
-  const PAP = { combiner, semaine, zoneBlessure, jourSemaine, ZONES, ZONES_ORDRE, LATERALES, CATEGORIES, RESTRICTIONS, PROFIL, JOURS };
+  const PAP = { MATERIEL, besoinsMateriel, manqueMateriel, combiner, semaine, zoneBlessure, jourSemaine, ZONES, ZONES_ORDRE, LATERALES, CATEGORIES, RESTRICTIONS, PROFIL, JOURS };
   if (typeof module !== 'undefined' && module.exports) module.exports = PAP;
   else racine.PAP_COMBINER = PAP;
 })(typeof self !== 'undefined' ? self : this);

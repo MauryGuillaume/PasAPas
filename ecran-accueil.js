@@ -32,7 +32,7 @@
       const attente = toutes.filter(b => b.statut === 'attente-avis' || b.statut === 'bloquee');
       const routines = pap.routinesDuJour();
       const parSection = s => seance.blocs.filter(b => b.section === s);
-      const adaptations = seance.remplaces.length + seance.retires.length;
+      const adaptations = seance.remplaces.length + seance.retires.length + (seance.fusions || []).length;
 
       racine.innerHTML = `<h1>Aujourd’hui</h1><p class="sous-titre">${esc(pap.dateLongue(auj))}</p>
         ${aRefaire.map(b => `<a class="carte carte-alerte carte-cliquable" href="#/securite/${esc(b.id)}"><p class="alerte-titre">${A.icone('alerte')} Questionnaire de sécurité à refaire</p>
@@ -45,13 +45,14 @@
           <p class="doux legende-semaine"><i class="point" aria-hidden="true"></i> jours de renforcement (jamais deux jours de suite pour un tendon) ; les autres jours, mobilité et exercices doux.</p>` : ''}
         ${actives.length || routines.length ? `
           <div class="segments" role="group" aria-label="Durée de la séance">${pap.CONF.DUREES_SEANCE.map(d => `<button type="button" data-duree="${d}" aria-pressed="${d === prefs.duree}">${d} min</button>`).join('')}</div>
+          <p class="doux materiel-ligne">Matériel : ${esc(ui.materielTexte())} · <a href="#/profil">modifier</a></p>
           <section class="carte carte-relief seance-jour">
             <div class="entete-liste"><h2>Séance du jour</h2><span class="pastille">${seance.duree_estimee} min</span></div>
             ${faites.length ? `<p class="succes">${A.icone('coche')} Séance faite aujourd’hui. Bravo ! Vous pouvez la refaire si votre kiné le conseille, sinon place à la récupération.</p>` : ''}
             ${seance.blocs.length ? Object.keys(SECTIONS).map(s => parSection(s).length ? `<h3>${SECTIONS[s]}</h3><ul class="blocs">${parSection(s).map(blocHtml).join('')}</ul>` : '').join('') : `<p class="doux">Aucun exercice aujourd’hui${attente.length && !actives.length ? ' : vos blessures attendent un avis' : ''}.</p>`}
             ${seance.repos.map(r => `<p class="doux">${esc(r.texte)}</p>`).join('')}
             ${adaptations || seance.reportes.length ? `<details class="adaptations"><summary>Ce qui a été adapté pour vous (${adaptations + seance.reportes.length})</summary><ul class="puces">
-              ${seance.remplaces.map(x => `<li>${esc(x.texte)}</li>`).join('')}${seance.retires.map(x => `<li>${esc(x.texte)}</li>`).join('')}
+              ${seance.remplaces.map(x => `<li>${esc(x.texte)}</li>`).join('')}${seance.retires.map(x => `<li>${esc(x.texte)}</li>`).join('')}${(seance.fusions || []).map(x => `<li>${esc(x.texte)}</li>`).join('')}
               ${seance.reportes.map(x => `<li>${esc(x.texte)}</li>`).join('')}</ul></details>` : ''}
             ${seance.blocs.length ? `<a class="btn btn-large" href="#/seance">${A.icone('lecture')}${faites.length ? 'Refaire la séance' : 'Démarrer'}</a>` : ''}
             <div class="actions actions-centre"><button type="button" class="btn btn-discret" id="routines">${A.icone('ajouter')}${routines.length ? 'Routines : ' + esc(routines.map(id => pap.PR[id].nom.split(' (')[0]).join(', ')) : 'Ajouter une routine (échauffement, prévention…)'}</button></div>
