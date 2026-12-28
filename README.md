@@ -48,7 +48,7 @@ Base kiné modifiée (`kine-recherche/data/*.json`) : `node outils-dev/generer-b
 | `DELAI_AMELIORATION_SEMAINES` | `3` | Délai par défaut de l'alerte de non-amélioration |
 | `AGE_MINIMUM_SEUL` | `15` | En dessous : avec un adulte seulement |
 | `RAPPEL_SAUVEGARDE_JOURS` | `30` | Rappel d'export de sauvegarde |
-| `PUB_ACTIVE` | `false` | Publicité **éteinte** ; jamais dans le lecteur de séance ni sur un écran d'alerte |
+| `ACTIVE` (`config-pub.js`) | `true` | Publicité **allumée** (aucune app sans revenu) : Exercices et Suivi seulement ; jamais dans le lecteur de séance ni sur un écran d'alerte |
 
 ## Fichiers
 
@@ -73,3 +73,24 @@ Sauvegarde : Réglages › Exporter (`pasapas-sauvegarde-AAAA-MM-JJ.json`, conti
 - **1.0.2** (11/12/2026) : police chargée correctement sous le sous-chemin /perso/ de GitHub Pages ; nouvelle version du cache pour forcer la mise à jour.
 - **1.0.1** (11/12/2026) : le questionnaire de sécurité ne pose plus que les signes d'alerte de la région de la blessure (plus de « mollet gonflé » pour un coude) et les signes généraux ; test `tests/drapeaux.test.js`.
 - **1.0.0** (11/12/2026) : première version.
+
+## Publicité (version 1.5.0, 14 décembre 2026)
+
+Aucune app sans revenu : Pasapas est gratuite, elle affiche donc **un bandeau de pub discret, allumé d'office**
+(kit « Socle PWA » 2.1 : `config-pub.js`, `pub.js`, `pub.css`).
+
+- **Où** : Exercices, Suivi. Un seul bandeau, en bas de l'écran après le contenu, marqué « Pub ». Jamais sur un écran de
+  saisie : jamais dans le lecteur de séance, sur un écran d’alerte, de sécurité ou d’urgence, ni sur l’ajout d’une blessure.
+- **Sur le web** : un lien vers une autre de tes apps (un par ouverture, à tour de rôle). Aucune régie, aucun traceur,
+  aucun cookie : pas de bandeau de consentement. **Mets les vraies adresses de tes apps dans `PUBS` avant de publier.**
+- **Dans l'app mobile** : l'Atelier v1.47 (Apps mobiles › Fonctions › Publicité, cochée d'office) remplace ce bandeau
+  par une bannière AdMob sur les mêmes écrans, après le formulaire de consentement de Google (UMP), obligatoire en
+  Europe. Annonces non personnalisées : pas de demande de suivi (ATT) sur iPhone. Colle les identifiants AdMob de l'app
+  dans l'Atelier ; sans eux, ce sont les annonces de test de Google.
+- **Couper la pub** : `ACTIVE: false` dans `config-pub.js` (seulement si l'app reçoit un abonnement ou un achat).
+
+| Variable | Fichier | Rôle | Défaut |
+| --- | --- | --- | --- |
+| `ACTIVE` | `config-pub.js` | Bandeau de pub allumé | `true` |
+| `ECRANS` | `config-pub.js` | Écrans où il peut paraître | Exercices, Suivi |
+| `PUBS` | `config-pub.js` | Textes et liens des bandeaux maison | 2 ou 3 de tes apps |

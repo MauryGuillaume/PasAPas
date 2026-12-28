@@ -49,6 +49,12 @@ regle('18', 'CSP déclarée (meta ou en-têtes de l’hébergeur)', /Content-Sec
 regle('19', 'Chemins d’API relatifs (/api/…), pas d’adresse de serveur en dur', !/fetch\(\s*['"`]https?:\/\/(?!localhost)/.test(js), '', true);
 regle('20', 'Valeurs échappées avant innerHTML (fonction esc)', !/innerHTML\s*=/.test(js) || /esc\s*\(/.test(js), '', true);
 regle('21', 'Scripts externes en version fixe', scripts.filter(s => /^https?:/.test(s)).every(s => /@\d+\.\d+\.\d+|\/\d+\.\d+\.\d+\//.test(s)), scripts.filter(s => /^https?:/.test(s)).join(', '));
+/* 22 Aucune app sans revenu (KIT.md § 8) : un abonnement (PAIEMENT_ACTIF + premium) ou la pub allumée */
+const tousJs = fs.readdirSync(racine).filter(f => f.endsWith('.js')).map(f => lire(f) || '').join('\n');
+const pubAllumee = /PUB_CONFIG[\s\S]{0,200}ACTIVE\s*:\s*true/.test(tousJs) || /PUB_ACTIVE\s*:\s*true/.test(tousJs);
+const abonnement = /PAIEMENT_ACTIF\s*:\s*(true|false)/.test(tousJs) && /premium/i.test(tousJs);
+regle('22', 'Aucune app sans revenu : un abonnement, ou la pub allumée (pub.js, config-pub.js ACTIVE: true)', pubAllumee || abonnement,
+  'ni abonnement ni pub : garde pub.js, pub.css et config-pub.js du modèle, ACTIVE: true, ECRANS et PUBS remplis');
 
 console.log(`Recette PWA — ${racine}\n`);
 resultats.forEach(r => console.log(`  ${r.ok ? '✓' : r.recommande ? '!' : '✗'} ${r.num} ${r.texte}${!r.ok && r.detail ? ' : ' + r.detail : ''}${!r.ok && r.recommande ? ' (recommandé)' : ''}`));
