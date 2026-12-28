@@ -1,0 +1,8 @@
+/* pub.css — bandeau de pub discret (kit « Socle PWA » 2.1). Couleurs de la charte de l'app, sinon des valeurs neutres. */
+.pub { display: flex; align-items: center; gap: 10px; margin: 24px 0 8px; padding: 10px 12px; border-radius: var(--rayon-champ, 12px);
+  background: var(--champ-fond, color-mix(in srgb, currentColor 6%, transparent)); font-size: var(--t-petit, 14px); line-height: 1.35; }
+.pub a { color: var(--texte, inherit); text-decoration: underline; text-underline-offset: 2px; flex: 1; min-height: 24px; }
+.pub-pastille { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 6px;
+  border: 1px solid currentColor; border-radius: 6px; opacity: .7; }
+/* Dans l'app mobile, la bannière AdMob prend la place du bandeau maison (mobile-pont.js de l'Atelier) */
+.pub-natif .pub { display: none; }
